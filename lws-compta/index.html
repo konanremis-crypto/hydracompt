@@ -13,6 +13,11 @@
 <meta name="apple-mobile-web-app-title" content="HydraCompt">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="application-name" content="HydraCompt">
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <style>
 html,body{margin:0;height:100%;background:#071224;color:#cfe2f5;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 .ld{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px}
@@ -48,8 +53,15 @@ document.body.innerHTML=d.body.innerHTML;
 Array.prototype.slice.call(o.attributes).forEach(function(a){if(a.name!=='src')s.setAttribute(a.name,a.value)});
 if(o.src){s.async=false;s.onload=s.onerror=function(){next(i+1)};s.src=o.getAttribute('src');document.body.appendChild(s)}
 else{s.textContent=o.textContent;document.body.appendChild(s);next(i+1)}})(0)}
-get(0).then(function(h){try{localStorage.setItem(KEY,h)}catch(e){}run(h)},function(){var h=null;try{h=localStorage.getItem(KEY)}catch(e){}
-if(h)run(h);else document.getElementById('ldm').textContent='Connexion impossible. Vérifiez Internet, puis rechargez la page.'});
+/* Ouverture instantanée : la dernière version enregistrée sur l'appareil démarre tout de suite ;
+   la version publiée est vérifiée en arrière-plan et, si elle a changé, elle s'applique
+   aussitôt tant que personne n'a commencé à taper ses identifiants (sinon à la prochaine ouverture). */
+var cached=null;try{cached=localStorage.getItem(KEY)}catch(e){}
+function calm(){var e=document.getElementById('lg-e'),p=document.getElementById('lg-p'),a=document.activeElement;
+return !!document.getElementById('splash')&&!(e&&e.value)&&!(p&&p.value)&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+if(cached){run(cached);
+get(0).then(function(h){if(h===cached)return;try{localStorage.setItem(KEY,h)}catch(e){}if(calm())location.reload()},function(){})}
+else get(0).then(function(h){try{localStorage.setItem(KEY,h)}catch(e){}run(h)},function(){document.getElementById('ldm').textContent='Connexion impossible. Vérifiez Internet, puis rechargez la page.'});
 })();
 </script>
 </body>

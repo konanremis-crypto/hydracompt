@@ -555,6 +555,7 @@ return 'Connexion impossible pour le moment. Réessayez.'};
 if(!CFG||!window.firebase){if(sp)setupMissing();window.claude={use:function(){return new Promise(function(){})}};return}
 
 /* ---------- Firebase ---------- */
+['https://identitytoolkit.googleapis.com','https://securetoken.googleapis.com','https://firestore.googleapis.com'].forEach(function(u){try{var l=document.createElement('link');l.rel='preconnect';l.href=u;l.crossOrigin='anonymous';document.head.appendChild(l)}catch(e){}});
 firebase.initializeApp(CFG);
 var auth=firebase.auth(),fs=firebase.firestore();
 try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
@@ -580,14 +581,17 @@ function firstPwd(){var a=g('lg-n1').value||'',b=g('lg-n2').value||'';if(a.lengt
 var btn=g('lg-cgo');btn.disabled=true;M('Enregistrement…',true);
 auth.currentUser.updatePassword(a).then(function(){return fs.collection('membres').doc(X.me.uid).set({mustChange:false},{merge:true})}).then(function(){X.me.mustChange=false;whoBox();enterNow()},
 function(e){btn.disabled=false;M(/requires-recent-login/.test(e&&e.code)?'Pour des raisons de sécurité, reconnectez-vous puis choisissez votre mot de passe.':/weak-password/.test(e&&e.code)?'Mot de passe trop faible : ajoutez des chiffres ou des lettres.':'Enregistrement impossible : '+authMsg(e))})}
-function signOut(){auth.signOut().then(function(){location.reload()})}
+function signOut(){if(X.leaving)return;X.leaving=true;var done=false;
+var go=function(){if(done)return;done=true;try{for(var i=sessionStorage.length-1;i>=0;i--){var k=sessionStorage.key(i);if(k&&k.indexOf('firebase:authUser:')===0)sessionStorage.removeItem(k)}}catch(e){}
+try{location.replace(location.pathname)}catch(e){location.reload()}};
+setStatus('Déconnexion…');try{auth.signOut().then(go,go)}catch(e){go()}setTimeout(go,2500)}
 X.signOut=signOut;
 
 var meUnsub=null,memUnsub=null;
 AUTHREADY.then(function(){auth.onAuthStateChanged(function(u){
-if(!u){if(X.me){location.reload();return}X.authKnown=true;setStatus('Touchez ENTRER puis connectez-vous');if(X.want)loginForm();return}
+if(!u){if(X.me){if(!X.leaving)location.replace(location.pathname);return}X.authKnown=true;setStatus('Touchez ENTRER puis connectez-vous');if(X.want)loginForm();return}
 var ref=fs.collection('membres').doc(u.uid);
-ref.get().then(function(d){
+ref.get({source:'cache'}).then(function(d){return d&&d.exists&&d.data()&&d.data().actif!==false?d:ref.get()},function(){return ref.get()}).then(function(d){
 var m=d&&d.exists?d.data():null,mail=String(u.email||'').toLowerCase();
 if(!m&&ADMIN&&mail===ADMIN){m={email:mail,nom:ADMIN_NAME||'Administrateur',fonction:ADMIN_FCT,role:'editeur',actif:true,mustChange:true,at:Date.now()};return ref.set(m).then(function(){return m},function(){return m})}
 return m}).then(function(m){X.authKnown=true;
