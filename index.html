@@ -621,18 +621,24 @@ function fileOf(F){return new File([F.b],F.n,{type:mimeOf(F.n)})}
 function canShareF(F){try{return !!(navigator.canShare&&window.File&&navigator.canShare({files:[fileOf(F)]}))}catch(e){return false}}
 /* Ce que l'appareil sait faire avec le fichier */
 function fOpts(F){var pdf=/\.pdf$/i.test(F.n),sh=canShareF(F);
-return{open:MOB?(sh?'share':''):(pdf?'tab':''),share:sh?'share':(MOB?'':'manual'),print:!MOB&&pdf?'frame':(IOS&&sh?'share':'')}}
+if(MOB&&sh)return{open:'dl',share:'share',print:IOS?'share':''};
+return{open:MOB?'':(pdf?'tab':''),share:sh?'share':(MOB?'':'manual'),print:!MOB&&pdf?'frame':''}}
+/* Enregistre le fichier dans les téléchargements (un nouveau nom à chaque fois, pour ne jamais buter sur un fichier existant) */
+function dlNow(F,bin){F.k=(F.k||0)+1;var nm=F.k>1?F.n.replace(/(\.[^.]+)$/,' ('+F.k+')$1'):F.n;
+var b=bin?new Blob([F.b],{type:'application/octet-stream'}):new Blob([F.b],{type:mimeOf(F.n)});
+var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000);F.saved=true}
 function whenFree(fn){var t=0;(function w(){var s=document.getElementById('sheet');if(!s||s.hidden||t>40)return fn();t++;setTimeout(w,100)})()}
 var FI={open:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
 print:'<path d="M6 9V2h12v7"/><rect x="2" y="9" width="20" height="9" rx="2"/><path d="M6 14h12v8H6z"/>'};
 function fBtn(k,t,sub){return '<button type="button" class="xf-b" data-x="f-'+k+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+FI[k]+'</svg><span><b>'+t+'</b><small>'+sub+'</small></span></button>'}
 function fileSheet(){var F=LASTF;if(!F)return;var o=fOpts(F),B='';
-if(o.open)B+=fBtn('open','Ouvrir',o.open==='share'?'Avec une application de l’appareil (lecteur PDF, Word, Excel…)':'Dans un nouvel onglet');
-if(o.share)B+=fBtn('share','Partager','WhatsApp, e-mail, Drive'+(MOB?', impression…':'…'));
+if(o.open)B+=fBtn('open','Ouvrir',o.open==='dl'?'Affiche le fichier (il est aussi enregistré dans Téléchargements)':o.open==='share'?'Avec une application de l’appareil':'Dans un nouvel onglet');
+if(o.share)B+=fBtn('share','Partager',IOS?'WhatsApp, e-mail, Fichiers, impression…':MOB?'WhatsApp, e-mail, Drive, Bluetooth…':'WhatsApp, e-mail, Drive…');
 if(o.print)B+=fBtn('print','Imprimer',o.print==='frame'?'Choisir l’imprimante ou enregistrer en PDF':'Avec l’imprimante de l’appareil');
-try{A().openSheet('Fichier téléchargé','<p style="margin:0 0 4px;word-break:break-all"><b>'+h(F.n)+'</b></p><p class="sm mut" style="margin:0 0 14px">Il est enregistré dans les téléchargements de cet appareil. Que voulez-vous en faire ?</p>'+
-(B?'<div class="xf">'+B+'</div>':'')+(o.open?'':'<p class="sm mut" style="margin:12px 0 0">'+(MOB?'Pour l’ouvrir, touchez la notification de téléchargement ou ouvrez le dossier Téléchargements.':'Pour l’ouvrir, cliquez sur le fichier dans les téléchargements du navigateur (flèche en haut à droite) ou ouvrez le dossier Téléchargements.')+'</p>'),{noSave:true})}catch(e){}}
+var intro=F.saved?'Il est enregistré dans les téléchargements de cet appareil. Que voulez-vous en faire ?':'Que voulez-vous en faire ? Rien ne s’ouvre sans votre choix.';
+var tail=o.open?(MOB&&!IOS&&o.open==='dl'?'<p class="sm mut" style="margin:12px 0 0">Pour imprimer : touchez Ouvrir, puis « Imprimer » dans l’application qui affiche le fichier.</p>':''):'<p class="sm mut" style="margin:12px 0 0">'+(MOB?'Pour l’ouvrir, touchez la notification de téléchargement ou ouvrez le dossier Téléchargements.':'Pour l’ouvrir, cliquez sur le fichier dans les téléchargements du navigateur (flèche en haut à droite) ou ouvrez le dossier Téléchargements.')+'</p>';
+try{A().openSheet(F.saved?'Fichier téléchargé':'Fichier prêt','<p style="margin:0 0 4px;word-break:break-all"><b>'+h(F.n)+'</b></p><p class="sm mut" style="margin:0 0 14px">'+intro+'</p>'+(B?'<div class="xf">'+B+'</div>':'')+tail,{noSave:true})}catch(e){}}
 function shareSys(F){try{navigator.share({files:[fileOf(F)],title:F.n,text:F.n}).catch(function(){})}catch(e){}}
 function shareManual(F){var mail='mailto:?subject='+encodeURIComponent('HydraCompt : '+F.n)+'&body='+encodeURIComponent('Bonjour,\n\nVeuillez trouver ci-joint le fichier « '+F.n+' » (HydraCompt, HYDRAGEC INTERNATIONAL).\n\nCordialement');
 A().openSheet('Partager le fichier','<p style="margin:0 0 12px">Ce navigateur ne peut pas joindre le fichier lui-même. Ouvrez WhatsApp ou votre messagerie, puis joignez <b style="word-break:break-all">'+h(F.n)+'</b> depuis le dossier <b>Téléchargements</b>.</p><div class="xf">'+
@@ -643,14 +649,14 @@ f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bot
 f.onload=function(){setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print()}catch(e){window.open(u,'_blank')}},300)};
 document.body.appendChild(f);setTimeout(function(){try{f.remove()}catch(e){}URL.revokeObjectURL(u)},300000)}
 function fileAct(k){var F=LASTF;if(!F)return;var o=fOpts(F);
-if(k==='open'){if(o.open==='share')return shareSys(F);if(o.open==='tab'){var u=URL.createObjectURL(new Blob([F.b],{type:'application/pdf'}));window.open(u,'_blank');setTimeout(function(){URL.revokeObjectURL(u)},300000)}return}
+if(k==='open'){if(o.open==='dl')return dlNow(F,false);if(o.open==='share')return shareSys(F);if(o.open==='tab'){var u=URL.createObjectURL(new Blob([F.b],{type:'application/pdf'}));window.open(u,'_blank');setTimeout(function(){URL.revokeObjectURL(u)},300000)}return}
 if(k==='share'){if(o.share==='share')return shareSys(F);if(o.share==='manual')return shareManual(F);return}
 if(k==='print'){if(o.print==='frame')return printFrame(F);if(o.print==='share')return shareSys(F)}}
 var downloads={save:function(o){var src=o.data instanceof Blob?o.data:new Blob([o.data],{type:mimeOf(o.filename)});
-/* type « binaire » : le navigateur enregistre le fichier sans l'ouvrir automatiquement */
-var b=new Blob([src],{type:'application/octet-stream'});
-var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);
-LASTF={n:o.filename,b:src};setTimeout(function(){whenFree(fileSheet)},350);
+LASTF={n:o.filename,b:src,saved:false,k:0};
+/* Ordinateur (ou téléphone sans partage) : enregistré tout de suite, sans s'ouvrir. Téléphone : rien ne s'ouvre, on propose */
+if(!(MOB&&canShareF(LASTF)))dlNow(LASTF,true);
+setTimeout(function(){whenFree(fileSheet)},350);
 return Promise.resolve({status:'saved'})}};
 window.claude={use:function(n){return X.ready.then(function(){return n==='db'?db:n==='user'?user:n==='downloads'?downloads:null})}};
 
