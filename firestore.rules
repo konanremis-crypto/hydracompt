@@ -1,6 +1,8 @@
 rules_version = '2';
 // HydraCompt 1.0 : règles de sécurité de la base Firestore (HYDRAGEC INTERNATIONAL)
 // Lecteur : consulte. Contributeur : saisit et modifie. Éditeur : tout, y compris paramètres et utilisateurs.
+// Accès limité : un compte dont la fiche porte « depts » (ex. ['tech']) ne voit et ne modifie
+// que les saisies, factures, projets et éléments de corbeille de ces départements.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -14,19 +16,57 @@ service cloud.firestore {
     function canWrite() { return isAdmin() || roleIn(['contributeur', 'editeur']); }
     function isEditor() { return isAdmin() || roleIn(['editeur']); }
 
+    // Accès limité à certains départements
+    function scoped() { return !isAdmin() && isMember() && ('depts' in memberDoc().data)
+      && memberDoc().data.depts is list && memberDoc().data.depts.size() > 0; }
+    function depts() { return memberDoc().data.depts; }
+    function readAll() { return canRead() && !scoped(); }
+    function writeAll() { return canWrite() && !scoped(); }
+    function writeScoped() { return canWrite() && scoped(); }
+
     match /membres/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || canRead());
+      allow read: if signedIn() && (request.auth.uid == uid || readAll());
       allow create, delete: if isEditor();
       // Un Éditeur modifie tout ; chacun peut seulement signaler qu'il a choisi son mot de passe.
       allow update: if isEditor() || (signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChange'])
         && request.resource.data.mustChange == false);
     }
-    match /config/{id}    { allow read: if canRead(); allow write: if isEditor(); }
-    match /ops/{id}       { allow read: if canRead(); allow write: if canWrite(); }
-    match /factures/{id}  { allow read: if canRead(); allow write: if canWrite(); }
-    match /projets/{id}   { allow read: if canRead(); allow write: if canWrite(); }
-    match /corbeille/{id} { allow read: if canRead(); allow write: if canWrite(); }
-    match /log/{id}       { allow read: if canRead(); allow write: if canWrite(); }
+    match /config/{id} { allow read: if canRead(); allow write: if isEditor(); }
+
+    match /ops/{id} {
+      allow read: if readAll() || (canRead() && scoped() && resource.data.dept in depts());
+      allow create: if writeAll() || (writeScoped() && request.resource.data.get('dept', '') in depts());
+      allow update: if writeAll() || (writeScoped() && resource.data.get('dept', '') in depts()
+        && request.resource.data.get('dept', '') in depts());
+      allow delete: if writeAll() || (writeScoped() && resource.data.get('dept', '') in depts());
+    }
+    match /factures/{id} {
+      allow read: if readAll() || (canRead() && scoped() && resource.data.dept in depts());
+      allow create: if writeAll() || (writeScoped() && request.resource.data.get('dept', '') in depts());
+      allow update: if writeAll() || (writeScoped() && resource.data.get('dept', '') in depts()
+        && request.resource.data.get('dept', '') in depts());
+      allow delete: if writeAll() || (writeScoped() && resource.data.get('dept', '') in depts());
+    }
+    match /projets/{id} {
+      allow read: if readAll() || (canRead() && scoped() && resource.data.dept in depts());
+      allow create: if writeAll() || (writeScoped() && request.resource.data.get('dept', '') in depts());
+      allow update: if writeAll() || (writeScoped() && resource.data.get('dept', '') in depts()
+        && request.resource.data.get('dept', '') in depts());
+      allow delete: if writeAll() || (writeScoped() && resource.data.get('dept', '') in depts());
+    }
+    match /corbeille/{id} {
+      allow read: if readAll() || (canRead() && scoped() && resource.data.data.dept in depts());
+      allow create: if writeAll() || (writeScoped() && request.resource.data.get('data', {}).get('dept', '') in depts());
+      allow update: if writeAll() || (writeScoped() && resource.data.get('data', {}).get('dept', '') in depts()
+        && request.resource.data.get('data', {}).get('dept', '') in depts());
+      allow delete: if writeAll() || (writeScoped() && resource.data.get('data', {}).get('dept', '') in depts());
+    }
+    // Historique : un compte limité ne voit et n'écrit que ses propres journées.
+    match /log/{id} {
+      allow read: if readAll() || (canRead() && resource.data.u == request.auth.uid);
+      allow write: if writeAll() || (canWrite() && request.resource.data.get('u', '') == request.auth.uid
+        && id.matches('.*_' + request.auth.uid));
+    }
   }
 }
