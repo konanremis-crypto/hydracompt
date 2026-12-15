@@ -505,7 +505,7 @@ st.textContent='.lg{display:grid;gap:10px;width:min(380px,100%);margin:0 auto cl
 '.lg-who{display:inline-flex;align-items:center;gap:8px;margin:0 auto clamp(10px,2vh,18px);padding:7px 14px;border-radius:999px;background:rgba(8,24,48,.7);border:1px solid rgba(95,224,160,.4);color:#d8f5e6;font-size:14px}'+
 '.lg-who i{width:8px;height:8px;border-radius:50%;background:#5fe0a0;box-shadow:0 0 8px #5fe0a0}.lg-who button{background:none;border:0;color:#9fd3ff;text-decoration:underline;cursor:pointer;font:inherit;padding:0 0 0 4px}'+
 '.xu{margin-top:auto;padding:12px 10px;border-top:1px solid rgba(255,255,255,.12);display:grid;gap:2px}.xu-n{font-weight:700;color:#fff}.xu-r{font-size:12.5px;color:#aebbd0;word-break:break-all}'+
-'.xi{margin:6px 0 12px;padding-left:22px;display:grid;gap:6px}.xu-inst{background:rgba(95,224,160,.16)!important;border-color:rgba(95,224,160,.45)!important;color:#bff5d9!important}.xu-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.xu-b{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#d5deeb;border-radius:8px;padding:6px 10px;font:600 12.5px "Source Sans 3",system-ui,sans-serif;cursor:pointer}.xu-b:hover{background:rgba(255,255,255,.14)}'+
+'.xf{display:grid;gap:10px}.xf-b{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:12px 16px;border:1px solid #d6dee9;border-radius:14px;background:#f7f9fc;color:#0b1d36;text-align:left;font:inherit;cursor:pointer;text-decoration:none;box-sizing:border-box}.xf-b:hover{background:#eef3f8;border-color:#b9c6d6}.xf-b svg{flex:none;width:40px;height:40px;padding:9px;border-radius:12px;background:#e3f5ea;stroke:#2f7d4a;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;box-sizing:border-box}.xf-b span{display:grid;gap:2px}.xf-b b{font-size:16px}.xf-b small{font-size:13px;color:#54647a}.xi{margin:6px 0 12px;padding-left:22px;display:grid;gap:6px}.xu-inst{background:rgba(95,224,160,.16)!important;border-color:rgba(95,224,160,.45)!important;color:#bff5d9!important}.xu-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.xu-b{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#d5deeb;border-radius:8px;padding:6px 10px;font:600 12.5px "Source Sans 3",system-ui,sans-serif;cursor:pointer}.xu-b:hover{background:rgba(255,255,255,.14)}'+
 '.xrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.xrow:first-of-type{border-top:0}'+
 '.xrow small{display:block;color:var(--mut);word-break:break-all}.xrow .acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.xoff{opacity:.6}'+
 '@media(max-width:700px){.xrow{grid-template-columns:minmax(0,1fr)}.xrow .acts{justify-content:flex-start}}';
@@ -616,15 +616,36 @@ return fs.collection('membres').doc(id).get().then(function(d){if(d.exists)out[i
 /* Téléchargements : le fichier est enregistré sans s'ouvrir tout seul, puis HydraCompt propose de l'ouvrir */
 var LASTF=null,MOB=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function mimeOf(n){return /\.pdf$/i.test(n)?'application/pdf':/\.docx$/i.test(n)?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':/\.xlsx$/i.test(n)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':/\.csv$/i.test(n)?'text/csv;charset=utf-8':/\.json$/i.test(n)?'application/json':'application/octet-stream'}
-function openHow(F){try{if(MOB&&navigator.canShare&&window.File){var f=new File([F.b],F.n,{type:mimeOf(F.n)});if(navigator.canShare({files:[f]}))return 'share'}}catch(e){}
-return !MOB&&/\.pdf$/i.test(F.n)?'tab':''}
+var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function fileOf(F){return new File([F.b],F.n,{type:mimeOf(F.n)})}
+function canShareF(F){try{return !!(navigator.canShare&&window.File&&navigator.canShare({files:[fileOf(F)]}))}catch(e){return false}}
+/* Ce que l'appareil sait faire avec le fichier */
+function fOpts(F){var pdf=/\.pdf$/i.test(F.n),sh=canShareF(F);
+return{open:MOB?(sh?'share':''):(pdf?'tab':''),share:sh?'share':(MOB?'':'manual'),print:!MOB&&pdf?'frame':(IOS&&sh?'share':'')}}
 function whenFree(fn){var t=0;(function w(){var s=document.getElementById('sheet');if(!s||s.hidden||t>40)return fn();t++;setTimeout(w,100)})()}
-function fileSheet(){var F=LASTF;if(!F)return;var how=openHow(F);
-try{A().openSheet('Fichier téléchargé','<p style="margin:0 0 6px;word-break:break-all"><b>'+h(F.n)+'</b></p><p class="sm mut" style="margin:0 0 16px">Il est enregistré dans les téléchargements de cet appareil.</p>'+
-(how?'<button type="button" class="btn pri w" data-x="openfile" style="width:100%">'+(how==='share'?'Ouvrir le fichier avec…':'Ouvrir le fichier')+'</button>':'<p class="sm mut" style="margin:0">'+(MOB?'Pour l’ouvrir, touchez la notification de téléchargement ou ouvrez le dossier Téléchargements.':'Pour l’ouvrir, cliquez sur le fichier dans les téléchargements du navigateur (flèche en haut à droite) ou ouvrez le dossier Téléchargements.')+'</p>'),{noSave:true})}catch(e){}}
-function openFile(){var F=LASTF;if(!F)return;var how=openHow(F);
-if(how==='share'){navigator.share({files:[new File([F.b],F.n,{type:mimeOf(F.n)})],title:F.n}).catch(function(){});return}
-if(how==='tab'){var u=URL.createObjectURL(new Blob([F.b],{type:'application/pdf'}));window.open(u,'_blank');setTimeout(function(){URL.revokeObjectURL(u)},120000)}}
+var FI={open:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+print:'<path d="M6 9V2h12v7"/><rect x="2" y="9" width="20" height="9" rx="2"/><path d="M6 14h12v8H6z"/>'};
+function fBtn(k,t,sub){return '<button type="button" class="xf-b" data-x="f-'+k+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+FI[k]+'</svg><span><b>'+t+'</b><small>'+sub+'</small></span></button>'}
+function fileSheet(){var F=LASTF;if(!F)return;var o=fOpts(F),B='';
+if(o.open)B+=fBtn('open','Ouvrir',o.open==='share'?'Avec une application de l’appareil (lecteur PDF, Word, Excel…)':'Dans un nouvel onglet');
+if(o.share)B+=fBtn('share','Partager','WhatsApp, e-mail, Drive'+(MOB?', impression…':'…'));
+if(o.print)B+=fBtn('print','Imprimer',o.print==='frame'?'Choisir l’imprimante ou enregistrer en PDF':'Avec l’imprimante de l’appareil');
+try{A().openSheet('Fichier téléchargé','<p style="margin:0 0 4px;word-break:break-all"><b>'+h(F.n)+'</b></p><p class="sm mut" style="margin:0 0 14px">Il est enregistré dans les téléchargements de cet appareil. Que voulez-vous en faire ?</p>'+
+(B?'<div class="xf">'+B+'</div>':'')+(o.open?'':'<p class="sm mut" style="margin:12px 0 0">'+(MOB?'Pour l’ouvrir, touchez la notification de téléchargement ou ouvrez le dossier Téléchargements.':'Pour l’ouvrir, cliquez sur le fichier dans les téléchargements du navigateur (flèche en haut à droite) ou ouvrez le dossier Téléchargements.')+'</p>'),{noSave:true})}catch(e){}}
+function shareSys(F){try{navigator.share({files:[fileOf(F)],title:F.n,text:F.n}).catch(function(){})}catch(e){}}
+function shareManual(F){var mail='mailto:?subject='+encodeURIComponent('HydraCompt : '+F.n)+'&body='+encodeURIComponent('Bonjour,\n\nVeuillez trouver ci-joint le fichier « '+F.n+' » (HydraCompt, HYDRAGEC INTERNATIONAL).\n\nCordialement');
+A().openSheet('Partager le fichier','<p style="margin:0 0 12px">Ce navigateur ne peut pas joindre le fichier lui-même. Ouvrez WhatsApp ou votre messagerie, puis joignez <b style="word-break:break-all">'+h(F.n)+'</b> depuis le dossier <b>Téléchargements</b>.</p><div class="xf">'+
+'<a class="xf-b" href="https://web.whatsapp.com/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/></svg><span><b>Ouvrir WhatsApp</b><small>WhatsApp Web, puis joindre le fichier</small></span></a>'+
+'<a class="xf-b" href="'+mail+'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 6l10 7 10-7"/></svg><span><b>Écrire un e-mail</b><small>Message prêt, il reste à joindre le fichier</small></span></a></div>',{noSave:true})}
+function printFrame(F){var u=URL.createObjectURL(new Blob([F.b],{type:'application/pdf'})),f=document.createElement('iframe');
+f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';f.src=u;
+f.onload=function(){setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print()}catch(e){window.open(u,'_blank')}},300)};
+document.body.appendChild(f);setTimeout(function(){try{f.remove()}catch(e){}URL.revokeObjectURL(u)},300000)}
+function fileAct(k){var F=LASTF;if(!F)return;var o=fOpts(F);
+if(k==='open'){if(o.open==='share')return shareSys(F);if(o.open==='tab'){var u=URL.createObjectURL(new Blob([F.b],{type:'application/pdf'}));window.open(u,'_blank');setTimeout(function(){URL.revokeObjectURL(u)},300000)}return}
+if(k==='share'){if(o.share==='share')return shareSys(F);if(o.share==='manual')return shareManual(F);return}
+if(k==='print'){if(o.print==='frame')return printFrame(F);if(o.print==='share')return shareSys(F)}}
 var downloads={save:function(o){var src=o.data instanceof Blob?o.data:new Blob([o.data],{type:mimeOf(o.filename)});
 /* type « binaire » : le navigateur enregistre le fichier sans l'ouvrir automatiquement */
 var b=new Blob([src],{type:'application/octet-stream'});
@@ -711,7 +732,7 @@ if(a==='out')return signOut();
 if(a==='pwd'){try{A().closeMenu()}catch(x){}return A().openSheet('Changer mon mot de passe','<div class="fg"><label class="f wide"><span>Nouveau mot de passe (8 caractères au moins)</span><input class="in" type="password" id="xp-1" autocomplete="new-password"></label><label class="f wide"><span>Retapez le nouveau mot de passe</span><input class="in" type="password" id="xp-2" autocomplete="new-password"></label></div>',
 {saveLabel:'Enregistrer',onSave:function(){var a1=g('xp-1').value||'',a2=g('xp-2').value||'';if(a1.length<8)return 'Choisissez au moins 8 caractères.';if(a1!==a2)return 'Les deux mots de passe ne sont pas identiques.';
 return auth.currentUser.updatePassword(a1).then(function(){T('Mot de passe changé')},function(e){if(/requires-recent-login/.test(e&&e.code))return 'Par sécurité, déconnectez-vous puis reconnectez-vous avant de changer le mot de passe.';return 'Changement impossible : '+authMsg(e)})}})}
-if(a==='openfile'){try{A().closeSheet&&A().closeSheet()}catch(x){}return openFile()}if(a==='inst')return install();if(a==='add')return addUser();if(a==='reset')return resetFor(uid);if(a==='toggle')return toggle(uid);if(a==='import')return runImport()});
+if(a==='f-open'||a==='f-share'||a==='f-print')return fileAct(a.slice(2));if(a==='inst')return install();if(a==='add')return addUser();if(a==='reset')return resetFor(uid);if(a==='toggle')return toggle(uid);if(a==='import')return runImport()});
 document.addEventListener('input',function(e){var t=e.target;if(t.id==='xu-nom')X.form.nom=t.value;else if(t.id==='xu-mail')X.form.mail=t.value;else if(t.id==='xu-fct')X.form.fct=t.value;else if(t.id==='xu-pw')X.form.pw=t.value});
 document.addEventListener('change',function(e){var t=e.target;if(t.id==='xu-role')X.form.role=t.value;else if(t.dataset&&t.dataset.xrole)setRole(t.dataset.xrole,t.value);else if(t.id==='xu-file'&&t.files&&t.files[0])readImport(t.files[0])});
 })();
