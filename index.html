@@ -1250,7 +1250,7 @@ else if(pv==='range'){from=val('r-from');to=val('r-to');if(!from||!to||from>to)r
 if(!S.dl)return 'Le téléchargement de fichiers n’est pas disponible dans cet affichage. Ouvrez HydraCompt dans un navigateur.';
 const M=repModel({k,id},{from,to,label:lab},$('#r-det').checked);$('#sh-ok').textContent='Préparation…';
 let blob;try{blob=fmt==='xlsx'?await toXLSX(M):fmt==='docx'?await toDOCX(M):await toPDF(M)}catch(e){$('#sh-ok').textContent='Générer le rapport';return 'Le rapport n’a pas pu être préparé. Vérifiez la connexion et réessayez.'}
-const nm=('HydraCompt_'+M.short+'_'+lab).replace(/œ/g,'oe').replace(/Œ/g,'OE').replace(/æ/g,'ae').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9_\- ]/g,'').replace(/\s+/g,'_')+'.'+fmt;
+const nm0=('HydraCompt_'+M.short+'_'+lab).replace(/œ/g,'oe').replace(/Œ/g,'OE').replace(/æ/g,'ae').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9_\- ]/g,'').replace(/\s+/g,'_')+'.'+fmt,nm=dlName(nm0);
 try{await S.dl.save({filename:nm,data:blob});toast('Rapport prêt : '+nm);logEv('cree','rapport','',('Rapport '+fmt.toUpperCase()+' : '+M.name+', '+lab))}catch(e){if(e&&e.code==='declined'){$('#sh-ok').textContent='Générer le rapport';return 'Téléchargement annulé.'}$('#sh-ok').textContent='Générer le rapport';return e&&e.code==='host_unavailable'?'Cette application ne peut pas enregistrer de fichier : ouvrez HydraCompt dans un navigateur.':'Le fichier n’a pas pu être enregistré.'}}})}
 function repModel(sc,per,detail){let ops=S.ops.filter(o=>o.type!=='virement'&&(!per.from||o.date>=per.from)&&(!per.to||o.date<=per.to)),facs=S.fac.filter(f=>(!per.from||f.date>=per.from)&&(!per.to||f.date<=per.to));
 if(sc.k==='dep'){ops=ops.filter(o=>o.dept===sc.id);facs=facs.filter(f=>f.dept===sc.id)}if(sc.k==='prj'){ops=ops.filter(o=>o.projet===sc.id);facs=facs.filter(f=>f.projet===sc.id)}
@@ -1318,7 +1318,12 @@ return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-off
 
 /* ---------- Exports ---------- */
 const csv=rows=>'﻿'+rows.map(r=>r.map(v=>{if(typeof v==='number')return String(v);let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\r\n');
-async function saveFile(name,text){if(S.dl){try{await S.dl.save({filename:name,data:text});toast('Fichier prêt : '+name)}catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='host_unavailable'){toast('Ouvrez HydraCompt dans un navigateur pour exporter');return}toast("L'export n'est pas disponible ici")}return}
+/* Nom de fichier toujours nouveau (date et heure, puis (2), (3)… dans la même minute) :
+   le téléphone ou l'ordinateur ne demande jamais de remplacer un fichier déjà téléchargé */
+function dlName(nm){const i=nm.lastIndexOf('.'),b=i>0?nm.slice(0,i):nm,e=i>0?nm.slice(i):'',d=new Date(),k=b+'_'+pad(d.getDate())+'-'+pad(d.getMonth()+1)+'-'+d.getFullYear()+'_'+pad(d.getHours())+'h'+pad(d.getMinutes());
+let L={};try{L=JSON.parse(localStorage.getItem('hc-dln')||'{}')||{}}catch(x){L={}}const c=(+L[k]||0)+1;L[k]=c;const ks=Object.keys(L);if(ks.length>40)delete L[ks[0]];try{localStorage.setItem('hc-dln',JSON.stringify(L))}catch(x){}
+return k+(c>1?' ('+c+')':'')+e}
+async function saveFile(name,text){name=dlName(name);if(S.dl){try{await S.dl.save({filename:name,data:text});toast('Fichier prêt : '+name)}catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='host_unavailable'){toast('Ouvrez HydraCompt dans un navigateur pour exporter');return}toast("L'export n'est pas disponible ici")}return}
 try{await navigator.clipboard.writeText(text);toast('Données copiées : collez-les dans Excel')}catch(e){toast("L'export n'est pas disponible ici")}}
 function expJournal(){const y=S.year,L=S.ops.filter(o=>yOf(o.date)===y).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
 const rows=[['Date','Type','Libellé','Compte SYSCOHADA','Catégorie','Département','Projet','Compte de trésorerie','Vers le compte','Tiers','Pièce','Montant TTC','Dont TVA','Montant HT','Hors résultat','Travaux effectués']];
