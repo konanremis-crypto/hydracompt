@@ -41,5 +41,18 @@
       "url": "https://www.hydragecinternational.com/compta/manifest.json"
     }
   ],
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "protocol_handlers": [
+    {
+      "protocol": "web+hydracompt",
+      "url": "/compta/?ouvrir=%s"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  },
+  "handle_links": "preferred"
 }

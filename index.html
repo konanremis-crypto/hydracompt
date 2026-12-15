@@ -620,11 +620,13 @@ window.claude={use:function(n){return X.ready.then(function(){return n==='db'?db
 /* ---------- Extension de l'interface : compte, utilisateurs, transfert ---------- */
 var isEd=function(){return !!(X.me&&X.me.role==='editeur')};
 function isStd(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true}catch(e){return false}}
-function instOk(){return !isStd()&&!window.__hcInstalled}
-window.addEventListener('beforeinstallprompt',function(e){window.__hcBIP=e});
-window.addEventListener('appinstalled',function(){window.__hcInstalled=true;window.__hcBIP=null;T('HydraCompt est installé sur cet appareil');try{A().render()}catch(x){}});
+function hcFlag(v){try{if(v===undefined)return !!localStorage.getItem('hc-installed');if(v)localStorage.setItem('hc-installed',String(Date.now()));else localStorage.removeItem('hc-installed')}catch(e){return false}}
+if(isStd())hcFlag(1);
+function instOk(){return !isStd()&&!window.__hcInstalled&&!(hcFlag()&&!window.__hcBIP)}
+window.addEventListener('beforeinstallprompt',function(e){window.__hcBIP=e;hcFlag(0);try{A().render()}catch(x){}});
+window.addEventListener('appinstalled',function(){window.__hcInstalled=true;hcFlag(1);window.__hcBIP=null;T('HydraCompt est installé sur cet appareil');try{A().render()}catch(x){}});
 function install(){try{A().closeMenu()}catch(x){}var p=window.__hcBIP;
-if(p&&p.prompt){window.__hcBIP=null;try{p.prompt();(p.userChoice||Promise.resolve()).then(function(c){if(c&&c.outcome==='accepted'){window.__hcInstalled=true;try{A().render()}catch(x){}}});return}catch(x){}}
+if(p&&p.prompt){window.__hcBIP=null;try{p.prompt();(p.userChoice||Promise.resolve()).then(function(c){if(c&&c.outcome==='accepted'){window.__hcInstalled=true;hcFlag(1);try{A().render()}catch(x){}}});return}catch(x){}}
 var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),and=/Android/i.test(ua);
 var b=ios?'<p><b>Sur iPhone ou iPad</b>, ouvrez cette page dans <b>Safari</b>, puis :</p><ol class="xi"><li>touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut) ;</li><li>choisissez <b>« Sur l’écran d’accueil »</b> ;</li><li>touchez <b>Ajouter</b>.</li></ol>'
 :and?'<p><b>Sur Android</b>, dans <b>Chrome</b> :</p><ol class="xi"><li>touchez le menu <b>⋮</b> en haut à droite ;</li><li>choisissez <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b> ;</li><li>confirmez.</li></ol>'

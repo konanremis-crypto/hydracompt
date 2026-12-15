@@ -47,7 +47,9 @@ b{color:#fff}
 <section class="card" id="s-done" hidden>
 <h2 class="ok">HydraCompt est installé sur cet appareil</h2>
 <p style="margin:0 0 14px">Ouvrez-le depuis son icône sur l'écran d'accueil ou le bureau.</p>
-<a class="btn" href="../">Ouvrir HydraCompt</a>
+<a class="btn" id="open" href="../">Ouvrir HydraCompt</a>
+<p class="note" id="open-hint" style="margin:12px 0 0" hidden>L’application ne s’est pas ouverte d’elle-même. Ouvrez-la depuis l’icône <b>HydraCompt</b> de votre bureau ou de la barre des tâches, ou <a href="../" style="color:#5fe0a0">continuez dans le navigateur</a>.</p>
+<p class="note" style="margin:14px 0 0">Vous l’avez désinstallée ? <button type="button" id="redo" style="background:none;border:0;padding:0;color:#5fe0a0;font:inherit;text-decoration:underline;cursor:pointer">Voir comment l’installer</button></p>
 </section>
 
 <!-- Installation en un geste (Chrome, Edge, Android) -->
@@ -96,19 +98,32 @@ b{color:#fff}
 </main>
 <script>
 (function(){
-var $=function(id){return document.getElementById(id)},bip=null,shown=false;
+var $=function(id){return document.getElementById(id)},bip=null,FLAG='hc-installed';
 var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),and=/Android/i.test(ua);
-function std(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
-function show(id){['s-done','s-one','s-ios','s-and','s-pc','s-wait'].forEach(function(x){$(x).hidden=x!==id});shown=true}
+function std(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true}catch(e){return false}}
+function flag(){try{return !!localStorage.getItem(FLAG)}catch(e){return false}}
+function setFlag(v){try{if(v)localStorage.setItem(FLAG,String(Date.now()));else localStorage.removeItem(FLAG)}catch(e){}}
+function show(id){['s-done','s-one','s-ios','s-and','s-pc','s-wait'].forEach(function(x){$(x).hidden=x!==id})}
+function manual(){show(ios?'s-ios':and?'s-and':'s-pc')}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){})}
-if(std()){show('s-done');return}
+/* Sur ordinateur, « Ouvrir HydraCompt » lance l'application installée (fenêtre à part), pas la version web */
+if(!ios&&!and){var op=$('open');op.href='web+hydracompt://ouvrir';
+op.addEventListener('click',function(){var gone=false,t;var off=function(){gone=true;clearTimeout(t)};
+window.addEventListener('blur',off,{once:true});document.addEventListener('visibilitychange',function(){if(document.hidden)off()},{once:true});
+$('open-hint').hidden=true;t=setTimeout(function(){if(!gone)$('open-hint').hidden=false},2500)})}
+$('redo').addEventListener('click',function(){setFlag(0);if(bip)show('s-one');else manual()});
+/* Ouverte depuis l'application installée elle-même */
+if(std()){setFlag(1);show('s-done');return}
 if(ios){show('s-ios');if(!/Safari/.test(ua)||/CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|WhatsApp/.test(ua))$('ios-safari').hidden=false;return}
-try{if(navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(function(r){if(r&&r.length)show('s-done')}).catch(function(){})}catch(e){}
-window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();bip=e;show('s-one')});
-window.addEventListener('appinstalled',function(){show('s-done')});
+/* Déjà installée sur cet appareil (ordinateur ou Android) : l'application l'a noté, ou le navigateur le confirme */
+if(flag())show('s-done');
+try{if(navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(function(r){if(r&&r.length&&!bip){setFlag(1);show('s-done')}}).catch(function(){})}catch(e){}
+/* Le navigateur propose l'installation : elle n'est donc pas installée */
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();bip=e;setFlag(0);show('s-one')});
+window.addEventListener('appinstalled',function(){setFlag(1);show('s-done')});
 $('go').addEventListener('click',function(){if(!bip)return;var p=bip;bip=null;p.prompt();
-(p.userChoice||Promise.resolve({})).then(function(c){if(c&&c.outcome==='accepted')show('s-done');else{show(and?'s-and':'s-pc')}})});
-setTimeout(function(){if(!bip&&!std())show(and?'s-and':'s-pc')},3500);
+(p.userChoice||Promise.resolve({})).then(function(c){if(c&&c.outcome==='accepted'){setFlag(1);show('s-done')}else manual()})});
+setTimeout(function(){if(!bip&&!std()){if(flag())show('s-done');else manual()}},3500);
 })();
 </script>
 </body>
