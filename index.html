@@ -613,8 +613,24 @@ can:function(p){return X.ready.then(function(){return p==='data.write'?(X.me.rol
 canEdit:function(){return X.ready.then(function(){return X.me.role==='editeur'})},
 profiles:function(ids){var out={};return Promise.all(ids.map(function(id){var k=X.members.find(function(m){return m.uid===id});if(k){out[id]={name:k.nom||k.email};return}
 return fs.collection('membres').doc(id).get().then(function(d){if(d.exists)out[id]={name:d.data().nom||d.data().email}},function(){})})).then(function(){return out})}};
-var downloads={save:function(o){var b=o.data instanceof Blob?o.data:new Blob([o.data],{type:/\.csv$/i.test(o.filename)?'text/csv;charset=utf-8':/\.json$/i.test(o.filename)?'application/json':'application/octet-stream'});
-var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);return Promise.resolve({status:'saved'})}};
+/* Téléchargements : le fichier est enregistré sans s'ouvrir tout seul, puis HydraCompt propose de l'ouvrir */
+var LASTF=null,MOB=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function mimeOf(n){return /\.pdf$/i.test(n)?'application/pdf':/\.docx$/i.test(n)?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':/\.xlsx$/i.test(n)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':/\.csv$/i.test(n)?'text/csv;charset=utf-8':/\.json$/i.test(n)?'application/json':'application/octet-stream'}
+function openHow(F){try{if(MOB&&navigator.canShare&&window.File){var f=new File([F.b],F.n,{type:mimeOf(F.n)});if(navigator.canShare({files:[f]}))return 'share'}}catch(e){}
+return !MOB&&/\.pdf$/i.test(F.n)?'tab':''}
+function whenFree(fn){var t=0;(function w(){var s=document.getElementById('sheet');if(!s||s.hidden||t>40)return fn();t++;setTimeout(w,100)})()}
+function fileSheet(){var F=LASTF;if(!F)return;var how=openHow(F);
+try{A().openSheet('Fichier téléchargé','<p style="margin:0 0 6px;word-break:break-all"><b>'+h(F.n)+'</b></p><p class="sm mut" style="margin:0 0 16px">Il est enregistré dans les téléchargements de cet appareil.</p>'+
+(how?'<button type="button" class="btn pri w" data-x="openfile" style="width:100%">'+(how==='share'?'Ouvrir le fichier avec…':'Ouvrir le fichier')+'</button>':'<p class="sm mut" style="margin:0">'+(MOB?'Pour l’ouvrir, touchez la notification de téléchargement ou ouvrez le dossier Téléchargements.':'Pour l’ouvrir, cliquez sur le fichier dans les téléchargements du navigateur (flèche en haut à droite) ou ouvrez le dossier Téléchargements.')+'</p>'),{noSave:true})}catch(e){}}
+function openFile(){var F=LASTF;if(!F)return;var how=openHow(F);
+if(how==='share'){navigator.share({files:[new File([F.b],F.n,{type:mimeOf(F.n)})],title:F.n}).catch(function(){});return}
+if(how==='tab'){var u=URL.createObjectURL(new Blob([F.b],{type:'application/pdf'}));window.open(u,'_blank');setTimeout(function(){URL.revokeObjectURL(u)},120000)}}
+var downloads={save:function(o){var src=o.data instanceof Blob?o.data:new Blob([o.data],{type:mimeOf(o.filename)});
+/* type « binaire » : le navigateur enregistre le fichier sans l'ouvrir automatiquement */
+var b=new Blob([src],{type:'application/octet-stream'});
+var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);
+LASTF={n:o.filename,b:src};setTimeout(function(){whenFree(fileSheet)},350);
+return Promise.resolve({status:'saved'})}};
 window.claude={use:function(n){return X.ready.then(function(){return n==='db'?db:n==='user'?user:n==='downloads'?downloads:null})}};
 
 /* ---------- Extension de l'interface : compte, utilisateurs, transfert ---------- */
@@ -695,7 +711,7 @@ if(a==='out')return signOut();
 if(a==='pwd'){try{A().closeMenu()}catch(x){}return A().openSheet('Changer mon mot de passe','<div class="fg"><label class="f wide"><span>Nouveau mot de passe (8 caractères au moins)</span><input class="in" type="password" id="xp-1" autocomplete="new-password"></label><label class="f wide"><span>Retapez le nouveau mot de passe</span><input class="in" type="password" id="xp-2" autocomplete="new-password"></label></div>',
 {saveLabel:'Enregistrer',onSave:function(){var a1=g('xp-1').value||'',a2=g('xp-2').value||'';if(a1.length<8)return 'Choisissez au moins 8 caractères.';if(a1!==a2)return 'Les deux mots de passe ne sont pas identiques.';
 return auth.currentUser.updatePassword(a1).then(function(){T('Mot de passe changé')},function(e){if(/requires-recent-login/.test(e&&e.code))return 'Par sécurité, déconnectez-vous puis reconnectez-vous avant de changer le mot de passe.';return 'Changement impossible : '+authMsg(e)})}})}
-if(a==='inst')return install();if(a==='add')return addUser();if(a==='reset')return resetFor(uid);if(a==='toggle')return toggle(uid);if(a==='import')return runImport()});
+if(a==='openfile'){try{A().closeSheet&&A().closeSheet()}catch(x){}return openFile()}if(a==='inst')return install();if(a==='add')return addUser();if(a==='reset')return resetFor(uid);if(a==='toggle')return toggle(uid);if(a==='import')return runImport()});
 document.addEventListener('input',function(e){var t=e.target;if(t.id==='xu-nom')X.form.nom=t.value;else if(t.id==='xu-mail')X.form.mail=t.value;else if(t.id==='xu-fct')X.form.fct=t.value;else if(t.id==='xu-pw')X.form.pw=t.value});
 document.addEventListener('change',function(e){var t=e.target;if(t.id==='xu-role')X.form.role=t.value;else if(t.dataset&&t.dataset.xrole)setRole(t.dataset.xrole,t.value);else if(t.id==='xu-file'&&t.files&&t.files[0])readImport(t.files[0])});
 })();
@@ -1410,7 +1426,7 @@ const go=()=>{if(sp.classList.contains('out'))return;if(location.hash!=='#tablea
 $('#sp-go').addEventListener('click',go);sp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();go()}});setTimeout(()=>{const b=$('#sp-go');if(b)b.focus({preventScroll:true})},50)}}
 const route=()=>{const h=location.hash.slice(1);const dmm=h.match(/^dep-([a-z]+)(?:-(saisie|resultats))?$/);if(dmm&&DEPTS.some(d=>d.id===dmm[1])){const did=dmm[1];if(S.dep!==did){S.dq='';S.dty='';S.dm='';S.dpj='';S.dt='ops'}if(!S.scrollTabs)S.dsec=false;S.view='dep';S.dep=did;S.dsub=dmm[2]||''}else if(h==='saisies'||(h.startsWith('saisies-')&&DEPTS.some(d=>d.id===h.slice(8)))){const nd=h==='saisies'?'':h.slice(8);if(S.view!=='saisies'||S.sdep!==nd){S.sq='';S.st='';S.sp='';S.sd='';S.sm='';S.sc='';S.sn=100}if(S.nextF){Object.assign(S,S.nextF);S.nextF=null}S.view='saisies';S.sdep=nd}
 else if(h.startsWith('prj-')&&h.length>4){if(S.pid!==h.slice(4)){S.pt='jc';S.pq='';S.pty='';S.pc=''}S.view='prj';S.pid=h.slice(4)}else S.view=VIEWS[h]&&h!=='dep'&&h!=='prj'?h:'tableau';S.pd=null;S.exArm=false;S.trArm=false;closeMenu();render();if(S.pending&&S.view==='prj')setTimeout(runPending,0)};
-window.HC_APP={S,render:()=>render(),toast:(m,u)=>toast(m,u),openSheet:(t,b,o)=>openSheet(t,b,o),closeMenu:()=>closeMenu()};
+window.HC_APP={S,render:()=>render(),toast:(m,u)=>toast(m,u),openSheet:(t,b,o)=>openSheet(t,b,o),closeSheet:()=>closeSheet(),closeMenu:()=>closeMenu()};
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 route();
 
