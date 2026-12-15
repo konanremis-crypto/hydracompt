@@ -34,5 +34,12 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://www.hydragecinternational.com/compta/manifest.json"
+    }
+  ],
+  "prefer_related_applications": false
 }

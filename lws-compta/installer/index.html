@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installer HydraCompt 1.0</title>
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#071224">
+<link rel="icon" type="image/png" sizes="48x48" href="../favicon-48.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HydraCompt">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#071224;color:#dbe5f2;font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:36px 36px}
+main{max-width:520px;margin:0 auto;padding:40px 22px 48px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
+.ic{width:112px;height:112px;border-radius:26px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.org{margin:6px 0 0;font-weight:800;font-size:13px;letter-spacing:.2em;color:#9fb0c6}
+h1{margin:0;font-size:40px;line-height:1.05;font-weight:800;color:#fff;letter-spacing:-.02em}
+h1 span{color:#5fe0a0}h1 small{font-size:16px;vertical-align:top;margin-left:6px;border:2px solid #5fe0a0;color:#5fe0a0;border-radius:8px;padding:1px 7px}
+.lead{margin:0;color:#c9d6e6}
+.card{width:100%;background:#0d2140;border:1px solid #22385a;border-radius:18px;padding:22px;text-align:left}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border:0;border-radius:14px;background:#5fe0a0;color:#06231a;font:800 18px/1 system-ui,sans-serif;cursor:pointer;text-decoration:none;padding:0 18px}
+.btn:hover{background:#7fe9b4}.btn.sec{background:transparent;color:#dbe5f2;border:1px solid #3a5278;font-weight:700}
+.btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+h2{margin:0 0 10px;font-size:19px;color:#fff}
+ol{margin:0;padding-left:22px;display:grid;gap:8px}
+b{color:#fff}
+.ok{color:#5fe0a0;font-weight:700}
+.note{margin:0;font-size:14.5px;color:#9fb0c6}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<img class="ic" src="../icon-192.png" alt="Icône HydraCompt" width="112" height="112">
+<div>
+<p class="org">HYDRAGEC INTERNATIONAL</p>
+<h1>Hydra<span>Compt</span><small>1.0</small></h1>
+</div>
+<p class="lead">Installez l'application comptable de l'entreprise sur cet appareil. Elle s'ouvrira depuis son icône, comme une application.</p>
+
+<!-- Déjà installée / ouverte depuis l'application -->
+<section class="card" id="s-done" hidden>
+<h2 class="ok">HydraCompt est installé sur cet appareil</h2>
+<p style="margin:0 0 14px">Ouvrez-le depuis son icône sur l'écran d'accueil ou le bureau.</p>
+<a class="btn" href="../">Ouvrir HydraCompt</a>
+</section>
+
+<!-- Installation en un geste (Chrome, Edge, Android) -->
+<section class="card" id="s-one" hidden>
+<button type="button" class="btn" id="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Installer HydraCompt</button>
+<p class="note" style="margin-top:12px">Confirmez ensuite dans la fenêtre qui s'ouvre.</p>
+</section>
+
+<!-- iPhone / iPad -->
+<section class="card" id="s-ios" hidden>
+<h2>Sur iPhone ou iPad</h2>
+<p id="ios-safari" style="margin:0 0 10px" hidden>Ouvrez d'abord ce lien dans <b>Safari</b> : touchez ⋯ ou le bouton de partage, puis « Ouvrir dans Safari ».</p>
+<ol>
+<li>Touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut), en bas ou en haut de l'écran.</li>
+<li>Faites défiler et choisissez <b>« Sur l'écran d'accueil »</b>.</li>
+<li>Touchez <b>Ajouter</b>. L'icône HydraCompt apparaît sur votre écran d'accueil.</li>
+</ol>
+</section>
+
+<!-- Android sans installation directe (ouvert depuis WhatsApp, autre navigateur…) -->
+<section class="card" id="s-and" hidden>
+<h2>Sur Android</h2>
+<ol>
+<li>Si vous avez ouvert ce lien depuis WhatsApp, touchez le menu <b>⋮</b> puis <b>« Ouvrir dans Chrome »</b>.</li>
+<li>Dans Chrome, touchez le menu <b>⋮</b> en haut à droite.</li>
+<li>Choisissez <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>, puis confirmez.</li>
+</ol>
+</section>
+
+<!-- Ordinateur sans installation directe -->
+<section class="card" id="s-pc" hidden>
+<h2>Sur ordinateur</h2>
+<ol>
+<li>Ouvrez ce lien dans <b>Google Chrome</b> ou <b>Microsoft Edge</b>.</li>
+<li>Cliquez sur l'icône d'installation à droite de la barre d'adresse (un petit écran avec une flèche), ou ouvrez le menu et cherchez <b>« Installer HydraCompt »</b>.</li>
+<li>Confirmez : HydraCompt s'ouvre dans sa propre fenêtre, avec son icône sur le bureau.</li>
+</ol>
+</section>
+
+<section class="card" id="s-wait">
+<p style="margin:0">Préparation de l'installation…</p>
+</section>
+
+<p class="note">Une fois installé, ouvrez HydraCompt et connectez-vous avec votre e-mail professionnel et votre mot de passe. L'application se met à jour toute seule.</p>
+<a class="btn sec" href="../">Utiliser la version web</a>
+</main>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)},bip=null,shown=false;
+var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),and=/Android/i.test(ua);
+function std(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
+function show(id){['s-done','s-one','s-ios','s-and','s-pc','s-wait'].forEach(function(x){$(x).hidden=x!==id});shown=true}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){})}
+if(std()){show('s-done');return}
+if(ios){show('s-ios');if(!/Safari/.test(ua)||/CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|WhatsApp/.test(ua))$('ios-safari').hidden=false;return}
+try{if(navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(function(r){if(r&&r.length)show('s-done')}).catch(function(){})}catch(e){}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();bip=e;show('s-one')});
+window.addEventListener('appinstalled',function(){show('s-done')});
+$('go').addEventListener('click',function(){if(!bip)return;var p=bip;bip=null;p.prompt();
+(p.userChoice||Promise.resolve({})).then(function(c){if(c&&c.outcome==='accepted')show('s-done');else{show(and?'s-and':'s-pc')}})});
+setTimeout(function(){if(!bip&&!std())show(and?'s-and':'s-pc')},3500);
+})();
+</script>
+</body>
+</html>
