@@ -505,7 +505,7 @@ st.textContent='.lg{display:grid;gap:10px;width:min(380px,100%);margin:0 auto cl
 '.lg-who{display:inline-flex;align-items:center;gap:8px;margin:0 auto clamp(10px,2vh,18px);padding:7px 14px;border-radius:999px;background:rgba(8,24,48,.7);border:1px solid rgba(95,224,160,.4);color:#d8f5e6;font-size:14px}'+
 '.lg-who i{width:8px;height:8px;border-radius:50%;background:#5fe0a0;box-shadow:0 0 8px #5fe0a0}.lg-who button{background:none;border:0;color:#9fd3ff;text-decoration:underline;cursor:pointer;font:inherit;padding:0 0 0 4px}'+
 '.xu{margin-top:auto;padding:12px 10px;border-top:1px solid rgba(255,255,255,.12);display:grid;gap:2px}.xu-n{font-weight:700;color:#fff}.xu-r{font-size:12.5px;color:#aebbd0;word-break:break-all}'+
-'.xu-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.xu-b{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#d5deeb;border-radius:8px;padding:6px 10px;font:600 12.5px "Source Sans 3",system-ui,sans-serif;cursor:pointer}.xu-b:hover{background:rgba(255,255,255,.14)}'+
+'.xi{margin:6px 0 12px;padding-left:22px;display:grid;gap:6px}.xu-inst{background:rgba(95,224,160,.16)!important;border-color:rgba(95,224,160,.45)!important;color:#bff5d9!important}.xu-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.xu-b{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#d5deeb;border-radius:8px;padding:6px 10px;font:600 12.5px "Source Sans 3",system-ui,sans-serif;cursor:pointer}.xu-b:hover{background:rgba(255,255,255,.14)}'+
 '.xrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.xrow:first-of-type{border-top:0}'+
 '.xrow small{display:block;color:var(--mut);word-break:break-all}.xrow .acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.xoff{opacity:.6}'+
 '@media(max-width:700px){.xrow{grid-template-columns:minmax(0,1fr)}.xrow .acts{justify-content:flex-start}}';
@@ -614,10 +614,21 @@ window.claude={use:function(n){return X.ready.then(function(){return n==='db'?db
 
 /* ---------- Extension de l'interface : compte, utilisateurs, transfert ---------- */
 var isEd=function(){return !!(X.me&&X.me.role==='editeur')};
+function isStd(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true}catch(e){return false}}
+function instOk(){return !isStd()&&!window.__hcInstalled}
+window.addEventListener('beforeinstallprompt',function(e){window.__hcBIP=e});
+window.addEventListener('appinstalled',function(){window.__hcInstalled=true;window.__hcBIP=null;T('HydraCompt est installé sur cet appareil');try{A().render()}catch(x){}});
+function install(){try{A().closeMenu()}catch(x){}var p=window.__hcBIP;
+if(p&&p.prompt){window.__hcBIP=null;try{p.prompt();(p.userChoice||Promise.resolve()).then(function(c){if(c&&c.outcome==='accepted'){window.__hcInstalled=true;try{A().render()}catch(x){}}});return}catch(x){}}
+var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),and=/Android/i.test(ua);
+var b=ios?'<p><b>Sur iPhone ou iPad</b>, ouvrez cette page dans <b>Safari</b>, puis :</p><ol class="xi"><li>touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut) ;</li><li>choisissez <b>« Sur l’écran d’accueil »</b> ;</li><li>touchez <b>Ajouter</b>.</li></ol>'
+:and?'<p><b>Sur Android</b>, dans <b>Chrome</b> :</p><ol class="xi"><li>touchez le menu <b>⋮</b> en haut à droite ;</li><li>choisissez <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b> ;</li><li>confirmez.</li></ol>'
+:'<p><b>Sur ordinateur</b>, dans <b>Google Chrome</b> ou <b>Microsoft Edge</b> :</p><ol class="xi"><li>cliquez sur l’icône d’installation à droite de la barre d’adresse (un petit écran avec une flèche) ;</li><li>ou ouvrez le menu <b>⋮</b> (Chrome) ou <b>…</b> (Edge) et cherchez <b>« Installer HydraCompt »</b> ;</li><li>confirmez.</li></ol><p>HydraCompt s’ouvre alors dans sa propre fenêtre, avec son icône sur le bureau et dans la barre des tâches.</p>';
+A().openSheet('Installer HydraCompt',b+'<p class="sm mut">L’application installée se met à jour toute seule. Au premier lancement, connectez-vous avec votre e-mail et votre mot de passe si elle le demande.</p>',{noSave:true})}
 window.HC_EXT={
 titles:{utilisateurs:'Utilisateurs'},
 navItems:function(){return isEd()?[['utilisateurs','Utilisateurs']]:[]},
-side:function(){return X.me?'<div class="xu"><span class="xu-n">'+h(X.me.nom||X.me.email)+'</span><span class="xu-r">'+(X.me.fonction?h(X.me.fonction)+' · ':'')+h(RL[X.me.role]||'')+' · '+h(X.me.email)+'</span><div class="xu-a"><button type="button" class="xu-b" data-x="pwd">Changer mon mot de passe</button><button type="button" class="xu-b" data-x="out">Se déconnecter</button></div></div>':''},
+side:function(){return X.me?'<div class="xu"><span class="xu-n">'+h(X.me.nom||X.me.email)+'</span><span class="xu-r">'+(X.me.fonction?h(X.me.fonction)+' · ':'')+h(RL[X.me.role]||'')+' · '+h(X.me.email)+'</span><div class="xu-a">'+(instOk()?'<button type="button" class="xu-b xu-inst" data-x="inst">Installer l’application</button>':'')+'<button type="button" class="xu-b" data-x="pwd">Changer mon mot de passe</button><button type="button" class="xu-b" data-x="out">Se déconnecter</button></div></div>':''},
 accessHtml:function(){return '<p class="sm">Chaque personne se connecte avec son adresse e-mail et son mot de passe. <b>Lecteur</b> : consulte sans rien modifier. <b>Contributeur</b> : saisit et modifie les opérations. <b>Éditeur</b> : tout, y compris les paramètres et les utilisateurs.</p>'+(isEd()?'<a class="btn w" href="#utilisateurs">Gérer les utilisateurs</a>':'')},
 views:{utilisateurs:vUsers}};
 
@@ -677,7 +688,7 @@ if(a==='out')return signOut();
 if(a==='pwd'){try{A().closeMenu()}catch(x){}return A().openSheet('Changer mon mot de passe','<div class="fg"><label class="f wide"><span>Nouveau mot de passe (8 caractères au moins)</span><input class="in" type="password" id="xp-1" autocomplete="new-password"></label><label class="f wide"><span>Retapez le nouveau mot de passe</span><input class="in" type="password" id="xp-2" autocomplete="new-password"></label></div>',
 {saveLabel:'Enregistrer',onSave:function(){var a1=g('xp-1').value||'',a2=g('xp-2').value||'';if(a1.length<8)return 'Choisissez au moins 8 caractères.';if(a1!==a2)return 'Les deux mots de passe ne sont pas identiques.';
 return auth.currentUser.updatePassword(a1).then(function(){T('Mot de passe changé')},function(e){if(/requires-recent-login/.test(e&&e.code))return 'Par sécurité, déconnectez-vous puis reconnectez-vous avant de changer le mot de passe.';return 'Changement impossible : '+authMsg(e)})}})}
-if(a==='add')return addUser();if(a==='reset')return resetFor(uid);if(a==='toggle')return toggle(uid);if(a==='import')return runImport()});
+if(a==='inst')return install();if(a==='add')return addUser();if(a==='reset')return resetFor(uid);if(a==='toggle')return toggle(uid);if(a==='import')return runImport()});
 document.addEventListener('input',function(e){var t=e.target;if(t.id==='xu-nom')X.form.nom=t.value;else if(t.id==='xu-mail')X.form.mail=t.value;else if(t.id==='xu-fct')X.form.fct=t.value;else if(t.id==='xu-pw')X.form.pw=t.value});
 document.addEventListener('change',function(e){var t=e.target;if(t.id==='xu-role')X.form.role=t.value;else if(t.dataset&&t.dataset.xrole)setRole(t.dataset.xrole,t.value);else if(t.id==='xu-file'&&t.files&&t.files[0])readImport(t.files[0])});
 })();

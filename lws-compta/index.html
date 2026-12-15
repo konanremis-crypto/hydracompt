@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HydraCompt 1.0</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#071224">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HydraCompt">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="application-name" content="HydraCompt">
 <style>
 html,body{margin:0;height:100%;background:#071224;color:#cfe2f5;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 .ld{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px}
@@ -18,6 +27,8 @@ html,body{margin:0;height:100%;background:#071224;color:#cfe2f5;font:16px/1.4 sy
 /* Lanceur HydraCompt 1.0 (HYDRAGEC INTERNATIONAL).
    Ce petit fichier ne change jamais : il charge à chaque visite la dernière version publiée sur GitHub. */
 (function(){
+window.addEventListener('beforeinstallprompt',function(e){window.__hcBIP=e});
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 var SRC=['https://raw.githubusercontent.com/konanremis-crypto/hydracompt/main/index.html',
 'https://cdn.jsdelivr.net/gh/konanremis-crypto/hydracompt@main/index.html'];
 var KEY='hydracompt-app-cache';
