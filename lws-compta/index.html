@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HydraCompt 1.0</title>
+<style>
+html,body{margin:0;height:100%;background:#071224;color:#cfe2f5;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.ld{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px}
+.ld b{display:block;font:800 30px/1.1 system-ui,sans-serif;color:#fff;letter-spacing:-.02em}.ld b span{color:#5fe0a0}
+.ld i{display:block;width:34px;height:34px;margin:18px auto;border:3px solid rgba(255,255,255,.18);border-top-color:#5fe0a0;border-radius:50%;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="ld"><div><b>Hydra<span>Compt</span> 1.0</b><i></i><span id="ldm">Chargement de HydraCompt…</span></div></div>
+<script>
+/* Lanceur HydraCompt 1.0 (HYDRAGEC INTERNATIONAL).
+   Ce petit fichier ne change jamais : il charge à chaque visite la dernière version publiée sur GitHub. */
+(function(){
+var SRC=['https://raw.githubusercontent.com/konanremis-crypto/hydracompt/main/index.html',
+'https://cdn.jsdelivr.net/gh/konanremis-crypto/hydracompt@main/index.html'];
+var KEY='hydracompt-app-cache';
+function get(i){if(i>=SRC.length)return Promise.reject(new Error('indisponible'));
+return fetch(SRC[i]+'?v='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
+.then(function(t){if(t.indexOf('HydraCompt')<0||t.indexOf('</html>')<0)throw new Error('incomplet');return t})
+.catch(function(){return get(i+1)})}
+function run(html){var d=new DOMParser().parseFromString(html,'text/html'),L=[];
+document.title=d.title||'HydraCompt 1.0';
+Array.prototype.slice.call(d.head.children).forEach(function(n){var t=n.tagName;
+if(t==='SCRIPT'){L.push(n);return}if(t==='TITLE'||(t==='META'&&(n.hasAttribute('charset')||n.getAttribute('name')==='viewport')))return;
+document.head.appendChild(document.importNode(n,true))});
+Array.prototype.slice.call(d.body.querySelectorAll('script')).forEach(function(s){L.push(s);s.parentNode.removeChild(s)});
+Array.prototype.slice.call(d.body.attributes).forEach(function(a){document.body.setAttribute(a.name,a.value)});
+document.body.innerHTML=d.body.innerHTML;
+(function next(i){if(i>=L.length)return;var o=L[i],s=document.createElement('script');
+Array.prototype.slice.call(o.attributes).forEach(function(a){if(a.name!=='src')s.setAttribute(a.name,a.value)});
+if(o.src){s.async=false;s.onload=s.onerror=function(){next(i+1)};s.src=o.getAttribute('src');document.body.appendChild(s)}
+else{s.textContent=o.textContent;document.body.appendChild(s);next(i+1)}})(0)}
+get(0).then(function(h){try{localStorage.setItem(KEY,h)}catch(e){}run(h)},function(){var h=null;try{h=localStorage.getItem(KEY)}catch(e){}
+if(h)run(h);else document.getElementById('ldm').textContent='Connexion impossible. Vérifiez Internet, puis rechargez la page.'});
+})();
+</script>
+</body>
+</html>

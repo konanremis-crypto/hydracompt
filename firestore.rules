@@ -1,0 +1,32 @@
+rules_version = '2';
+// HydraCompt 1.0 : règles de sécurité de la base Firestore (HYDRAGEC INTERNATIONAL)
+// Lecteur : consulte. Contributeur : saisit et modifie. Éditeur : tout, y compris paramètres et utilisateurs.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.email != null
+      && request.auth.token.email.lower() == 'gbangbo.konan@hydragecinternational.com'; }
+    function memberDoc() { return get(/databases/$(database)/documents/membres/$(request.auth.uid)); }
+    function isMember() { return signedIn() && exists(/databases/$(database)/documents/membres/$(request.auth.uid))
+      && memberDoc().data.actif == true; }
+    function roleIn(roles) { return isMember() && memberDoc().data.role in roles; }
+    function canRead() { return isAdmin() || roleIn(['lecteur', 'contributeur', 'editeur']); }
+    function canWrite() { return isAdmin() || roleIn(['contributeur', 'editeur']); }
+    function isEditor() { return isAdmin() || roleIn(['editeur']); }
+
+    match /membres/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || canRead());
+      allow create, delete: if isEditor();
+      // Un Éditeur modifie tout ; chacun peut seulement signaler qu'il a choisi son mot de passe.
+      allow update: if isEditor() || (signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChange'])
+        && request.resource.data.mustChange == false);
+    }
+    match /config/{id}    { allow read: if canRead(); allow write: if isEditor(); }
+    match /ops/{id}       { allow read: if canRead(); allow write: if canWrite(); }
+    match /factures/{id}  { allow read: if canRead(); allow write: if canWrite(); }
+    match /projets/{id}   { allow read: if canRead(); allow write: if canWrite(); }
+    match /corbeille/{id} { allow read: if canRead(); allow write: if canWrite(); }
+    match /log/{id}       { allow read: if canRead(); allow write: if canWrite(); }
+  }
+}
