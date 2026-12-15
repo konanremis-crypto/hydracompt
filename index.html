@@ -560,11 +560,16 @@ var auth=firebase.auth(),fs=firebase.firestore();
 try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
 try{fs.enablePersistence({synchronizeTabs:true}).catch(function(){})}catch(e){}
 try{auth.languageCode='fr'}catch(e){}
+/* Connexion limitée à la fenêtre ouverte : fermer l'application (ou l'onglet) déconnecte.
+   Une simple actualisation garde la connexion ; toute nouvelle ouverture redemande l'e-mail et le mot de passe. */
+var NAVT='';try{var ne=performance.getEntriesByType('navigation')[0];NAVT=ne&&ne.type||''}catch(e){}
+var AUTHREADY=auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(function(){}).then(function(){
+if(NAVT==='navigate')return auth.signOut().catch(function(){})});
 
 function signIn(){var e=(g('lg-e').value||'').trim(),p=g('lg-p').value||'';
 if(!e||!p){M('Indiquez votre adresse e-mail et votre mot de passe.');return}
 var b=g('lg-go');b.disabled=true;M('Connexion…',true);
-auth.signInWithEmailAndPassword(e,p).catch(function(x){
+AUTHREADY.then(function(){return auth.signInWithEmailAndPassword(e,p)}).catch(function(x){
 /* Toute première connexion de l'administrateur : son compte est créé à cette occasion */
 if(ADMIN&&e.toLowerCase()===ADMIN&&/invalid-credential|user-not-found|invalid-login/.test(x&&x.code||'')&&p.length>=8){
 return auth.createUserWithEmailAndPassword(e,p).catch(function(y){b.disabled=false;M(/email-already-in-use/.test(y&&y.code||'')?'E-mail ou mot de passe incorrect.':authMsg(y))})}
@@ -579,7 +584,7 @@ function signOut(){auth.signOut().then(function(){location.reload()})}
 X.signOut=signOut;
 
 var meUnsub=null,memUnsub=null;
-auth.onAuthStateChanged(function(u){
+AUTHREADY.then(function(){auth.onAuthStateChanged(function(u){
 if(!u){if(X.me){location.reload();return}X.authKnown=true;setStatus('Touchez ENTRER puis connectez-vous');if(X.want)loginForm();return}
 var ref=fs.collection('membres').doc(u.uid);
 ref.get().then(function(d){
@@ -594,7 +599,7 @@ if(X.me.role==='editeur'){if(memUnsub)memUnsub();memUnsub=fs.collection('membres
 readyRes();
 if(X.me.mustChange){X.want=true;pwdForm();return}
 whoBox();if(X.want)enterNow();
-},function(){X.authKnown=true;auth.signOut();X.want=true;loginForm('Connexion impossible pour le moment. Vérifiez le réseau puis réessayez.')})});
+},function(){X.authKnown=true;auth.signOut();X.want=true;loginForm('Connexion impossible pour le moment. Vérifiez le réseau puis réessayez.')})})});
 
 /* ---------- Couche de données, même interface que la version Claude ---------- */
 var late=function(p){var done=false,t;p.then(function(){done=true},function(e){if(!done){done=true;return}T('Une saisie a été refusée par le serveur : '+(e&&e.code==='permission-denied'?'votre rôle ne le permet pas.':'réessayez.'))});
