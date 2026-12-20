@@ -1236,7 +1236,7 @@ const body=`<div class="seg" role="radiogroup" aria-label="Type d'opération">${
 <label class="f vo"><span>Vers le compte</span><select class="in" id="o-vers">${cptOpts(o.vers||'caisse')}</select></label>
 <label class="f nv"><span>Tiers (client, fournisseur)</span><input class="in" id="o-tiers" maxlength="80" value="${esc(o.tiers||'')}"></label>
 <label class="f"><span>N° de pièce ou référence</span><input class="in" id="o-piece" maxlength="40" value="${esc(o.piece||'')}"></label></div>
-<p class="sm mut" style="margin:10px 0 0"><b class="req">*</b> obligatoire avant d’enregistrer</p>${o.fac?`<p class="sm mut">Encaissement de la facture ${esc((S.fac.find(f=>f.id===o.fac)||{}).num||'')}</p>`:''}${ed?'<p id="sh-who" class="sm mut"></p>':''}`;
+<p class="sm mut" style="margin:10px 0 0"><b class="req">*</b> obligatoire avant d’enregistrer</p>${o.fac?`<p class="sm mut">Encaissement de la facture ${esc((S.fac.find(f=>f.id===o.fac)||{}).num||'')}</p>`:''}${ed?'<p id="sh-who" class="sm mut"></p>':''}${ed&&o0.type==='recette'?`<button type="button" class="btn pri w" data-act="rec-fac" data-id="${esc(o0.id)}" style="margin-top:12px;width:100%">Éditer la facture du client (PDF)</button>`:''}`;
 const ttl=ed?"Modifier l'opération":o.type==='virement'?'Virement entre comptes':(o.type==='recette'?'Nouvelle recette':'Nouvelle dépense');
 openSheet(ttl,body,{
 init:()=>{$('#sh-f').dataset.t=o.type;$('#o-cat').innerHTML=catOpts(o.type==='recette'?'r':'d',o.cat,true);$('#o-ben-w').hidden=$('#o-cat').value!=='661';if(ed)whoAt(o0)},
@@ -1343,6 +1343,45 @@ const pdfT=s=>String(s).replace(/\u2212/g,'-').replace(/→/g,'->').replace(/[\u
 function pieImg(data){const c=document.createElement('canvas');c.width=c.height=520;const x=c.getContext('2d'),t=data.reduce((a,d)=>a+d[1],0);let a0=-Math.PI/2;
 data.forEach((d,i)=>{const a1=a0+d[1]/t*2*Math.PI;x.beginPath();x.moveTo(260,260);x.arc(260,260,250,a0,a1);x.closePath();x.fillStyle=PAL[i%PAL.length];x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();a0=a1});
 x.beginPath();x.arc(260,260,140,0,2*Math.PI);x.fillStyle='#fff';x.fill();x.fillStyle='#14233d';x.font='bold 46px Helvetica, Arial';x.textAlign='center';x.fillText(pdfT(FM(t)),260,262);x.font='28px Helvetica, Arial';x.fillStyle='#566175';x.fillText('F de dépenses',260,302);return c.toDataURL('image/png')}
+/* Facture client d'une recette : numéro, client, désignation, montants, situation du marché (reste à payer), somme en lettres, cachet et signature */
+function nLettres(n){n=Math.round(Math.abs(n));if(!n)return 'zéro';const U=['','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'],D=['','dix','vingt','trente','quarante','cinquante','soixante','soixante','quatre-vingt','quatre-vingt'];
+const c99=x=>{if(x<20)return U[x];const d=Math.floor(x/10),u=x%10;if(d===7||d===9)return D[d]+(d===7&&u===1?' et ':'-')+U[10+u];return D[d]+(u===1&&d<8?' et un':u?'-'+U[u]:(d===8?'s':''))};
+const c999=x=>{const h=Math.floor(x/100),r=x%100;let t='';if(h)t=(h>1?U[h]+' cent':'cent')+(r?'':h>1?'s':'');return (t+(r?(t?' ':'')+c99(r):'')).trim()};
+let out=[],g=[[1e9,'milliard'],[1e6,'million'],[1e3,'mille']];for(const [v,nm] of g){const q=Math.floor(n/v);if(q){out.push(nm==='mille'?(q>1?c999(q).replace(/cents$/,'cent')+' mille':'mille'):c999(q)+' '+nm+(q>1?'s':''));n%=v}}if(n)out.push(c999(n));return out.join(' ')}
+async function recFac(o){try{await need('jspdf');await need('autotable')}catch(e){toast('Module PDF indisponible : vérifiez Internet.');return}
+const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),N=[11,29,54],GR=[63,138,90],GY=[91,107,128];
+const p=S.prj.find(x=>x.id===o.projet)||{},yr=(o.date||today()).slice(0,4);
+const recs=S.ops.filter(x=>x.type==='recette'&&!x.ex&&(x.date||'').slice(0,4)===yr).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0));
+const num=(cfg().pref||'HG-FAC')+'-'+yr+'-R'+String(recs.findIndex(x=>x.id===o.id)+1).padStart(3,'0');
+const ttc=+o.montant||0,tva=+o.tva||0,ht=ttc-tva,dqe=+p.budget||0;
+const cum=S.ops.filter(x=>x.type==='recette'&&x.projet===o.projet&&!x.ex&&((x.date||'')<(o.date||'')||((x.date||'')===(o.date||'')&&(x.at||0)<=(o.at||0)))).reduce((a,x)=>a+(+x.montant||0),0);
+const T=v=>pdfT(F(v)),client=o.tiers||p.client||'';
+const logo=(document.querySelector('.brand img')||{}).src;try{if(logo)doc.addImage(logo,'PNG',40,34,62,48)}catch(e){}
+doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...N);doc.text('HYDRAGEC INTERNATIONAL',112,50);
+doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...GY);doc.text('Génie Civil, Hydraulique, Technologie',112,64);doc.text('contact@hydragecinternational.com  |  www.hydragecinternational.com',112,77);
+doc.setDrawColor(...GR);doc.setLineWidth(1.4);doc.line(40,96,W-40,96);
+doc.setFont('helvetica','bold');doc.setFontSize(24);doc.setTextColor(...N);doc.text('FACTURE',40,134);
+doc.setFontSize(10.5);doc.text(pdfT('N° '+num),W-40,122,{align:'right'});doc.setFont('helvetica','normal');doc.setTextColor(...GY);doc.text(pdfT('Date : '+fd(o.date||today())),W-40,138,{align:'right'});
+let y=164;doc.setFillColor(242,245,249);doc.roundedRect(40,y,W/2-50,74,6,6,'F');doc.roundedRect(W/2+10,y,W/2-50,74,6,6,'F');
+doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...GR);doc.text('CLIENT',52,y+18);doc.text('PROJET',W/2+22,y+18);
+doc.setFontSize(12);doc.setTextColor(...N);doc.text(pdfT(client||'—'),52,y+38,{maxWidth:W/2-74});doc.text(pdfT(p.nom||'—'),W/2+22,y+38,{maxWidth:W/2-74});
+doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...GY);doc.text(pdfT(dept(o.dept||p.dept||'').n||''),W/2+22,y+62,{maxWidth:W/2-74});
+y+=96;const des=[o.lib||cat(o.cat).n,o.trav].filter(Boolean).join('\n');
+doc.autoTable({startY:y,margin:{left:40,right:40},theme:'grid',head:[['Désignation','Montant HT','TVA','Montant TTC'].map(pdfT)],body:[[pdfT(des),T(ht),T(tva),T(ttc)]],
+headStyles:{fillColor:N,textColor:255,fontStyle:'bold',fontSize:10},styles:{fontSize:10,cellPadding:8,lineColor:[213,221,232]},columnStyles:{0:{cellWidth:240},1:{halign:'right'},2:{halign:'right'},3:{halign:'right',fontStyle:'bold'}}});
+y=doc.lastAutoTable.finalY+14;doc.setFillColor(...N);doc.roundedRect(W-250,y,210,34,5,5,'F');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(255);doc.text('NET À PAYER',W-238,y+21);doc.text(T(ttc),W-52,y+21,{align:'right'});
+y+=56;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...N);
+doc.text(pdfT('Arrêtée la présente facture à la somme de : '+nLettres(ttc)+' francs CFA ('+F(ttc)+').'),40,y,{maxWidth:W-80});y+=34;
+if(dqe){doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(pdfT('Situation du marché'),40,y);y+=8;
+doc.autoTable({startY:y,margin:{left:40,right:40},theme:'grid',body:[['Montant du marché (DQE retenu)',T(dqe)],['Total encaissé à ce jour (cette facture comprise)',T(cum)],['Reste à payer',T(Math.max(0,dqe-cum))]].map(r=>r.map(pdfT)),
+styles:{fontSize:10.5,cellPadding:7,lineColor:[213,221,232]},columnStyles:{1:{halign:'right',fontStyle:'bold'}},didParseCell:d=>{if(d.row.index===2){d.cell.styles.fillColor=[227,245,234];d.cell.styles.textColor=[31,107,62];d.cell.styles.fontStyle='bold'}}});y=doc.lastAutoTable.finalY+26}
+doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...GR);doc.text(pdfT('RÈGLEMENT PAR VIREMENT'),40,y);doc.setFont('helvetica','normal');doc.setTextColor(...N);doc.setFontSize(9.5);
+doc.text(pdfT('Ecobank Côte d\u2019Ivoire, agence de Yamoussoukro  |  IBAN : CI93 CI05 9040 3812 3766 6140 0155  |  BIC : ECOCCIAB'),40,y+15,{maxWidth:W-80});
+const sy=Math.max(y+44,H-230);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(pdfT('Le Directeur des projets'),W-220,sy);doc.setDrawColor(190,200,212);doc.setLineDash([3,3],0);doc.roundedRect(W-230,sy+10,190,110,6,6,'S');doc.setLineDash([],0);
+doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...GY);doc.text(pdfT('Cachet et signature'),W-135,sy+112,{align:'center'});doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...N);doc.text(pdfT('Dr KONAN Gbangbo Rémis'),W-135,sy+138,{align:'center'});
+doc.setDrawColor(...GR);doc.setLineWidth(0.8);doc.line(40,H-46,W-40,H-46);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...GY);doc.text(pdfT('HYDRAGEC INTERNATIONAL  —  Génie Civil, Hydraulique, Technologie  —  contact@hydragecinternational.com'),W/2,H-32,{align:'center'});
+const nm=dlName(('Facture_'+num+'_'+(client||p.nom||'client')).replace(/[^\w\-]+/g,'_').replace(/_+/g,'_')+'.pdf');
+try{await S.dl.save({filename:nm,data:doc.output('blob')});toast('Facture prête : '+nm);logEv('cree','fac',o.id,'Facture PDF '+num)}catch(e){toast('Facture non enregistrée.')}}
 async function toPDF(M){await need('jspdf');await need('autotable');const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();let y=42;
 const logo=(document.querySelector('.brand img')||{}).src;try{if(logo)doc.addImage(logo,'PNG',40,30,48,36)}catch(e){}
 doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(86,97,117);doc.text('HYDRAGEC INTERNATIONAL  -  HydraCompt 1.0',98,40);
@@ -1434,6 +1473,7 @@ if(a==='hist-more'){S.hn+=100;render();return}if(a==='sais-more'){S.sn+=100;rend
 if(a==='ptab'){S.pt=id;S.scrollP=true;render();return}
 if(a==='catf'){const sc=el.dataset.s;if(sc==='prj'){S.pt='mod';S.pc=id;S.pty='';S.scrollP=true;render();return}S.nextF={sc:id};location.hash=sc==='dep'?'saisies-'+S.dep:'saisies';return}
 if(a==='rep')return repSheet();
+if(a==='rec-fac'){const o=S.ops.find(x=>x.id===id);if(o)recFac(o);return}
 if(a==='tva-calc'){const mt=+val('o-mt')||0,r=+cfg().tva||0;$('#o-tva').value=mt?mF(Math.round(mt*r/(100+r))):'';return}
 if(a==='exp-journal')return expJournal();if(a==='exp-fac')return expFac();if(a==='exp-cr')return expCR();
 if(a==='ex-clear')return clearEx();if(a==='cfg-save')return saveCfg();if(a==='cfg-reset'){S.pd=null;render();return}
