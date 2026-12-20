@@ -1362,14 +1362,14 @@ doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...N);doc.t
 doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...GY);doc.text('Génie Civil, Hydraulique, Technologie',112,64);doc.text('contact@hydragecinternational.com  |  www.hydragecinternational.com',112,77);
 doc.setDrawColor(...GR);doc.setLineWidth(1.4);doc.line(40,96,W-40,96);
 doc.setFont('helvetica','bold');doc.setFontSize(24);doc.setTextColor(...N);doc.text('FACTURE',40,134);
-doc.setFontSize(10.5);doc.text(pdfT('N° '+num),W-40,122,{align:'right'});doc.setFont('helvetica','normal');doc.setTextColor(...GY);doc.text(pdfT('Date : '+fd(o.date||today())),W-40,138,{align:'right'});
+doc.setFontSize(10.5);doc.text(pdfT('N° '+num),W-40,122,{align:'right'});doc.setFont('helvetica','normal');doc.setTextColor(...GY);doc.text(pdfT('Date de la facture : '+fd(today())),W-40,138,{align:'right'});doc.setFont('helvetica','bold');doc.setTextColor(31,107,62);doc.text(pdfT('Paiement reçu le : '+fd(o.date||today())),W-40,153,{align:'right'});
 let y=164;doc.setFillColor(242,245,249);doc.roundedRect(40,y,W/2-50,74,6,6,'F');doc.roundedRect(W/2+10,y,W/2-50,74,6,6,'F');
 doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...GR);doc.text('CLIENT',52,y+18);doc.text('PROJET',W/2+22,y+18);
 doc.setFontSize(12);doc.setTextColor(...N);doc.text(pdfT(client||'—'),52,y+38,{maxWidth:W/2-74});doc.text(pdfT(p.nom||'—'),W/2+22,y+38,{maxWidth:W/2-74});
 doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...GY);doc.text(pdfT(dept(o.dept||p.dept||'').n||''),W/2+22,y+62,{maxWidth:W/2-74});
 y+=96;const des=[o.lib||cat(o.cat).n,o.trav].filter(Boolean).join('\n');
-doc.autoTable({startY:y,margin:{left:40,right:40},theme:'grid',head:[['Désignation','Montant HT','TVA','Montant TTC'].map(pdfT)],body:[[pdfT(des),T(ht),T(tva),T(ttc)]],
-headStyles:{fillColor:N,textColor:255,fontStyle:'bold',fontSize:10},styles:{fontSize:10,cellPadding:8,lineColor:[213,221,232]},columnStyles:{0:{cellWidth:240},1:{halign:'right'},2:{halign:'right'},3:{halign:'right',fontStyle:'bold'}}});
+doc.autoTable({startY:y,margin:{left:40,right:40},theme:'grid',head:[['Désignation','Reçu le','Montant HT','TVA','Montant TTC'].map(pdfT)],body:[[pdfT(des),fd(o.date||''),T(ht),T(tva),T(ttc)]],
+headStyles:{fillColor:N,textColor:255,fontStyle:'bold',fontSize:10},styles:{fontSize:10,cellPadding:8,lineColor:[213,221,232]},columnStyles:{0:{cellWidth:190},1:{halign:'center'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right',fontStyle:'bold'}}});
 y=doc.lastAutoTable.finalY+14;doc.setFillColor(...N);doc.roundedRect(W-250,y,210,34,5,5,'F');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(255);doc.text('NET À PAYER',W-238,y+21);doc.text(T(ttc),W-52,y+21,{align:'right'});
 y+=56;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...N);
 doc.text(pdfT('Arrêtée la présente facture à la somme de : '+nLettres(ttc)+' francs CFA ('+F(ttc)+').'),40,y,{maxWidth:W-80});y+=34;
