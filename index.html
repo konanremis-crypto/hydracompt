@@ -558,6 +558,12 @@ if(!CFG||!window.firebase){if(sp)setupMissing();window.claude={use:function(){re
 ['https://identitytoolkit.googleapis.com','https://securetoken.googleapis.com','https://firestore.googleapis.com'].forEach(function(u){try{var l=document.createElement('link');l.rel='preconnect';l.href=u;l.crossOrigin='anonymous';document.head.appendChild(l)}catch(e){}});
 firebase.initializeApp(CFG);
 var auth=firebase.auth(),fs=firebase.firestore();
+/* Sauvegarde Drive en temps réel : prévient le script Google après chaque écriture réussie */
+(function(){var U='https://script.google.com/macros/s/AKfycbxZhm6jNglJ01YFrdcRRX4sCbbwmMoz0nfpVnkkFN5bgFTA2RdPAvB4Vkgs4zkUB2Akbw/exec',t=0;
+function ping(){clearTimeout(t);t=setTimeout(function(){try{fetch(U,{method:'POST',mode:'no-cors',keepalive:true,body:'1'}).catch(function(){})}catch(e){}},1500)}
+function wrap(P,m){var o=P&&P[m];if(!o||o.__hc)return;P[m]=function(){var r=o.apply(this,arguments);if(r&&r.then)r.then(ping,function(){});return r};P[m].__hc=1}
+var F=firebase.firestore;['set','update','delete'].forEach(function(m){wrap(F.DocumentReference.prototype,m)});wrap(F.CollectionReference.prototype,'add');wrap(F.WriteBatch.prototype,'commit');
+})();
 try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
 try{fs.enablePersistence({synchronizeTabs:true}).catch(function(){})}catch(e){}
 try{auth.languageCode='fr'}catch(e){}
